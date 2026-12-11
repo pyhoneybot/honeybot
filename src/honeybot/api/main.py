@@ -25,6 +25,54 @@ BOT CONNECTION SETUP
 """
 
 
+def resolve_server_profile(configs, profile_name=None):
+    """
+    Return ``(profile_name, connection_settings)`` for the current server.
+
+    Connection settings come from ``[SERVER_PROFILES.<name>]`` when a
+    profile is selected, falling back to ``[INFO]`` for any field the
+    profile does not define (and entirely when no profile matches).
+    ``profile_name`` takes precedence over ``SERVER_PROFILES.current``
+    and over ``INFO.current_profile`` / ``INFO.profile`` in the TOML file.
+
+    Both TOML shapes are supported::
+
+        [SERVER_PROFILES]
+        current = "libera"
+        [SERVER_PROFILES.libera]
+        server_url = "irc.libera.chat"
+
+        [[SERVER_PROFILES]]
+        profile_name = "libera"
+        server_url = "irc.libera.chat"
+    """
+    info = dict(configs.get("INFO") or {})
+    raw_profiles = configs.get("SERVER_PROFILES") or {}
+    profiles = {}
+    current = None
+    if isinstance(raw_profiles, dict):
+        current = raw_profiles.get("current")
+        profiles = {
+            name: profile
+            for name, profile in raw_profiles.items()
+            if name != "current" and isinstance(profile, dict)
+        }
+    elif isinstance(raw_profiles, list):
+        for profile in raw_profiles:
+            if isinstance(profile, dict):
+                name = profile.get("profile_name") or profile.get("id") or profile.get("profile")
+                if name:
+                    profiles[name] = profile
+    selected = profile_name or current or info.get("current_profile") or info.get("profile")
+    if selected and selected in profiles:
+        connection = dict(info)
+        connection.update(profiles[selected])
+        return selected, connection
+    if selected:
+        logger.warning("Server profile %r not found, falling back to [INFO]", selected)
+    return None, info
+
+
 class BotCore:
     """
     The main class that represents the core functionality of the bot.
@@ -38,6 +86,7 @@ class BotCore:
         configs (dict): A dictionary containing the bot's configurations.
         settings_path (str): The path to the bot's settings file.
         root_path (str): The root path of the bot.
+        server_profile (str): Name of the selected SERVER_PROFILES entry, or None for [INFO].
         server_url (str): The URL of the server the bot connects to.
         port (int): The port number the bot uses to connect to the server.
         name (str): The name of the bot.
@@ -84,13 +133,17 @@ class BotCore:
             self.configs = tomli.load(f)
         self.settings_path = self.info["settings_path"]
         self.root_path = self.info["cwd"]
-        self.server_url = self.configs["INFO"]["server_url"]
-        self.port = int(self.configs["INFO"]["port"])
-        self.name = self.configs["INFO"]["name"]
+        self.server_profile, connection = resolve_server_profile(
+            self.configs,
+            profile_name=info.get("server_profile") or info.get("profile"),
+        )
+        self.server_url = connection["server_url"]
+        self.port = int(connection["port"])
+        self.name = connection["name"]
         self.owners = self.configs["USERNAMES"]["owners"]
         self.password = password
         self.friends = self.configs["USERNAMES"]["friends"]
-        self.autojoin_channels = self.configs["INFO"]["autojoin_channels"]
+        self.autojoin_channels = connection["autojoin_channels"]
         self.downloaded_plugins_to_load = self.configs["PLUGINS"]["downloaded"]
         self.required_modules = get_requirements()
         self.time = time.time()
