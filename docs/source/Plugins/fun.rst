@@ -41,6 +41,11 @@ Basketball
 .. automodule:: plugins.downloaded.basketball.main
    :members:
 
+Football
+^^^^^^^^
+.. automodule:: plugins.downloaded.football.main
+   :members:
+
 Monopoly
 ^^^^^^^^
 TODO
