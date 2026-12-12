@@ -25,7 +25,10 @@ repos:
       - id: bandit
         name: Security checks
         args: ["-ll", "-c", "./pyproject.toml", "-r", "src/honeybot/"]
-        additional_dependencies: [ "bandit[toml]" ]
+        # pbr is imported by bandit at runtime but not declared as a
+        # runtime dependency of bandit 1.7.4, so isolated hook envs fail
+        # with "ModuleNotFoundError: No module named 'pbr'" without it.
+        additional_dependencies: [ "bandit[toml]", "pbr" ]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.1.0
     hooks:
