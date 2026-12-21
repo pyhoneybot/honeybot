@@ -11,11 +11,15 @@ on:
   push:
     branches-ignore:
       - gh-pages
-    paths: "**.py"
+    paths:
+      - "**.py"
+      - ".github/workflows/build.yml"
   pull_request:
     branches-ignore:
       - gh-pages
-    paths: "**.py"
+    paths:
+      - "**.py"
+      - ".github/workflows/build.yml"
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -26,8 +30,12 @@ jobs:
     # The type of runner that the job will run on
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: ["ubuntu-latest"]
+        # Pinned instead of ubuntu-latest: the latter now resolves to
+        # Ubuntu 26.04, for which actions/setup-python has no builds
+        # of Python < 3.10 ("version ... was not found for Ubuntu 26.04").
+        os: ["ubuntu-24.04"]
         python-version: ["3.8", "3.9", "3.10", "3.11"]
 
     # Steps represent a sequence of tasks that will be executed as part of the job
@@ -54,9 +62,13 @@ jobs:
     # The type of runner that the job will run on
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: ["ubuntu-latest"]
-        python-version: ["3.7", "3.8", "3.9", "3.10", "3.11"]
+        # See lint job: ubuntu-24.04 still has builds for 3.8-3.11.
+        # Python 3.7 (EOL, no 24.04 build in the versions manifest)
+        # is dropped from the test matrix.
+        os: ["ubuntu-24.04"]
+        python-version: ["3.8", "3.9", "3.10", "3.11"]
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -68,13 +80,15 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      # Install dependencies
+      # Install dependencies (local package, not the published honeybot)
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install honeybot
+          pip install .
 
       # Run sanity tests
       - name: Run Tests
         run: |
+          export PYTHONPATH=src
+          python -m unittest honeybot.test_server_profiles -v
           python src/honeybot/test_core.py

@@ -1,10 +1,14 @@
-import configparser
-import os
 import time
 import traceback
 import unittest
+from pathlib import Path
 
-from api.main import Bot_core as Bot
+try:
+    import tomli
+except ModuleNotFoundError:  # Python 3.11+
+    import tomllib as tomli
+
+from honeybot.api.main import BotCore as Bot
 
 """
 ':appinv!c5e342c5@gateway/web/cgi-irc/kiwiirc.com/ip.200.200.22.200 PRIVMSG ##bottestingmu :ef'
@@ -17,12 +21,15 @@ from api.main import Bot_core as Bot
 """
 
 # Setup info
-os.chdir("src/honeybot/")
-root = os.getcwd()
-settings = os.path.join(root, "settings")
-config = configparser.ConfigParser()
-config.read("settings/CONNECT.conf")
-info = {"settings_path": settings, "cwd": root}
+root = Path(__file__).resolve().parent
+settings = root / "settings"
+with open(settings / "settings.toml", "rb") as f:
+    config = tomli.load(f)
+info = {
+    "settings_path": str(settings),
+    "cwd": str(root),
+    "toml_path": str(settings / "settings.toml"),
+}
 # incoming
 incoming = (
     ":appinv!c5e342c5@gateway/web/cgi-irc/kiwiirc.com/ip.200.200.22.200 PRIVMSG ##bottestingmu :ef"
@@ -169,5 +176,6 @@ def commands():
 
 
 if __name__ == "__main__":
-    commands()
+    # Only the offline unit tests run by default; ``commands()`` above
+    # performs live IRC connections and is for manual use only.
     unittest.main()

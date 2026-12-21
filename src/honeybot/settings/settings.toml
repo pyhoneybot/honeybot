@@ -1,9 +1,30 @@
 [INFO]
-
+# Fallback connection settings, used for any field not set by the
+# current SERVER_PROFILES profile below (and entirely when no
+# profile matches).
 server_url = "irc.libera.chat"
 port = 6667
 name = "appinventormuBot"
 autojoin_channels = ["##bottestingmu", "#ltch"]
+
+[SERVER_PROFILES]
+# All servers the bot can connect to; "current" defines which one
+# is used on startup. Profile fields override [INFO] field-by-field.
+current = "libera"
+
+[SERVER_PROFILES.libera]
+server_url = "irc.libera.chat"
+port = 6667
+name = "appinventormuBot"
+autojoin_channels = ["##bottestingmu", "#ltch"]
+
+[SERVER_PROFILES.example]
+# Copy/edit this profile to connect to another server, then set
+# SERVER_PROFILES.current to its name above.
+server_url = "irc.example.com"
+port = 6697
+name = "appinventormuBot"
+autojoin_channels = ["#example"]
 
 [PLUGINS]
 
