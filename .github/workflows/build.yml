@@ -91,4 +91,5 @@ jobs:
         run: |
           export PYTHONPATH=src
           python -m unittest honeybot.test_server_profiles -v
+          python -m unittest honeybot.test_nano_plugin -v
           python src/honeybot/test_core.py
