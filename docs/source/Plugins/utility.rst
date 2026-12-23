@@ -12,6 +12,11 @@ Bitcoin
 .. automodule:: plugins.downloaded.bitcoin.main
    :members:
 
+Nano
+^^^^
+.. automodule:: plugins.downloaded.nano.main
+   :members:
+
 Converter
 ^^^^^^^^^
 .. automodule:: plugins.downloaded.converter.main
